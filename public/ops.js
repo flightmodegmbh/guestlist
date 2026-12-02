@@ -4,6 +4,8 @@ const clip = (s, n) => String(s ?? '').slice(0, n);
 const okId = (s) => typeof s === 'string' && /^[\w-]{1,40}$/.test(s);
 const okTok = (s) => typeof s === 'string' && /^[A-Za-z0-9]{20,64}$/.test(s);
 const okDate = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '');
+// Vor- und Nachname sind Pflicht: mindestens zwei Wörter, jedes mit einem Buchstaben.
+export const hasFullName = (n) => { const p = String(n ?? '').trim().split(/\s+/); return p.length >= 2 && p.every((x) => /\p{L}/u.test(x)); };
 const int = (v, min, max, d = 0) => Math.min(max, Math.max(min, parseInt(v) || d));
 
 function clean(g) {
@@ -38,7 +40,7 @@ export function applyOp(S, op) {
     case 'upsert': {
       if (!ev || !op.g || !okId(op.g.id)) break;
       const f = clean(op.g);
-      if (!f.name) break;
+      if (!hasFullName(f.name)) break;
       const g = ev.guests.find((x) => x.id === op.g.id);
       if (g) Object.assign(g, f);
       else ev.guests.push({ id: op.g.id, in: false, ...f });
@@ -49,7 +51,7 @@ export function applyOp(S, op) {
       for (const x of op.gs.slice(0, 500)) {
         if (!okId(x.id) || ev.guests.some((g) => g.id === x.id)) continue;
         const f = clean(x);
-        if (f.name) ev.guests.push({ id: x.id, in: false, ...f });
+        if (hasFullName(f.name)) ev.guests.push({ id: x.id, in: false, ...f });
       }
       break;
     case 'delete':
@@ -115,6 +117,8 @@ export function applyPublic(S, token, p) {
   if (p.t === 'add') {
     const names = (Array.isArray(p.names) ? p.names : []).slice(0, 100).map((n) => clip(n, 120).replace(/\s+/g, ' ').trim()).filter(Boolean);
     const mine = ev.guests.filter((g) => g.list === l.id);
+    const bad = names.find((n) => !hasFullName(n));
+    if (bad) return `Bitte Vor- und Nachname angeben: «${bad}»`;
     const have = new Set(mine.map((g) => g.name.toLowerCase()));
     const fresh = [];
     for (const n of names) { if (!have.has(n.toLowerCase())) { have.add(n.toLowerCase()); fresh.push(n); } }
@@ -128,6 +132,6 @@ export function applyPublic(S, token, p) {
   if (!g) return 'Eintrag nicht gefunden';
   if (g.in) return 'Diese Person ist bereits eingecheckt.';
   if (p.t === 'del') { ev.guests = ev.guests.filter((x) => x !== g); return null; }
-  if (p.t === 'edit') { const n = clip(p.name, 120).trim(); if (n) g.name = n; return null; }
+  if (p.t === 'edit') { const n = clip(p.name, 120).trim(); if (!hasFullName(n)) return 'Bitte Vor- und Nachname angeben.'; g.name = n; return null; }
   return 'Unbekannte Aktion';
 }

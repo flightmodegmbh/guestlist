@@ -146,7 +146,7 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 
 <script type="module">
-import {applyOp,CATS} from './ops.js';
+import {applyOp,CATS,hasFullName} from './ops.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -315,7 +315,7 @@ function guestSheet(id){
   const g=id?ev().guests.find(x=>x.id===id):{name:'',plus:0,cat:'Gast',table:'',note:''};
   if(!g)return;let plus=+g.plus||0;
   openSheet(`<h2>${id?'Gast bearbeiten':'Neuer Gast'}</h2>
-    <label>Name</label><input id="fN" value="${esc(g.name)}" autocomplete="off">
+    <label>Vor- und Nachname</label><input id="fN" value="${esc(g.name)}" autocomplete="off">
     <label>Begleitpersonen</label><div class="stepper"><button id="mi">−</button><span id="pl">${plus}</span><button id="pi">+</button></div>
     <div class="row"><div><label>Kategorie</label><select id="fC">${CATS.map(c=>`<option ${c===(g.cat||'Gast')?'selected':''}>${c}</option>`).join('')}</select></div>
     <div><label>Tisch</label><input id="fT" value="${esc(g.table||'')}"></div></div>
@@ -327,7 +327,7 @@ function guestSheet(id){
   $('pi').onclick=()=>{plus++;$('pl').textContent=plus};
   $('fX').onclick=closeSheet;
   $('fS').onclick=()=>{
-    const name=$('fN').value.trim();if(!name){$('fN').focus();return}
+    const name=$('fN').value.trim();if(!hasFullName(name)){alert('Bitte Vor- und Nachname eingeben.');$('fN').focus();return}
     send([{t:'upsert',eid:cur,g:{id:id||uid(),name,plus,cat:$('fC').value,table:$('fT').value.trim(),note:$('fNo').value.trim()}}]);
     closeSheet();
   };
@@ -341,14 +341,15 @@ function importSheet(){
     <button class="btn" id="iS">Importieren</button><button class="btn sec" id="iX">Abbrechen</button>`);
   $('iX').onclick=closeSheet;
   $('iS').onclick=()=>{
-    const gs=[];
+    const gs=[],skipped=[];
     $('iT').value.split(/\r?\n/).forEach(l=>{
       const p=l.split(/[;\t]/).map(x=>x.trim());if(!p[0])return;
+      if(!hasFullName(p[0])){skipped.push(p[0]);return}
       gs.push({id:uid(),name:p[0],plus:parseInt(p[1])||0,cat:CATS.find(c=>c.toLowerCase()===(p[2]||'').toLowerCase())||'Gast',table:p[3]||'',note:''});
     });
     const ops=[];for(let i=0;i<gs.length;i+=200)ops.push({t:'import',eid:cur,gs:gs.slice(i,i+200)});
     if(ops.length)send(ops);
-    closeSheet();toast(gs.length+' Gäste importiert',null);
+    closeSheet();toast(gs.length+' Gäste importiert'+(skipped.length?`, ${skipped.length} ohne Nachnamen übersprungen: ${skipped.slice(0,3).join(', ')}${skipped.length>3?'…':''}`:''),null);
   };
 }
 function exportCsv(){
