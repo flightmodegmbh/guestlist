@@ -68,10 +68,10 @@ main{flex:1;overflow-y:auto;padding:2px 14px calc(150px + var(--sb));-webkit-ove
 .ci{flex:none;width:104px;height:60px;border-radius:14px;border:2px solid var(--acc);background:var(--acc);color:var(--acc-t);font-weight:500;font-size:17px}
 .g.done .ci{background:transparent;color:var(--ok);border-color:var(--ok)}
 .empty{text-align:center;color:var(--mute);margin-top:60px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:2px solid var(--line);padding:8px 12px calc(8px + var(--sb));gap:8px}
-nav button{flex:1;height:56px;border:2px solid transparent;border-radius:14px;background:transparent;color:var(--mute);font-size:14px;font-weight:500}
-nav button.on{color:var(--txt);background:var(--card);border-color:var(--line)}
-.fab{position:fixed;right:16px;bottom:calc(88px + var(--sb));width:64px;height:64px;border-radius:32px;border:0;background:var(--acc);color:var(--acc-t);font-size:34px;box-shadow:0 6px 18px #0004}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tabs button{flex:1;height:46px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);font-weight:500;font-size:16px}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
+.fab{position:fixed;right:16px;bottom:calc(76px + var(--sb));width:64px;height:64px;border-radius:32px;border:0;background:var(--acc);color:var(--acc-t);font-size:34px;box-shadow:0 6px 18px #0004}
 .sheet-bg{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:10}
 .sheet-bg.open{display:flex}
 .sheet{width:100%;max-height:92dvh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + var(--sb))}
@@ -87,7 +87,7 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px
 .stepper{display:flex;align-items:center;gap:10px}
 .stepper button{width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:26px}
 .stepper span{flex:1;text-align:center;font-size:24px;font-weight:500}
-.toast{position:fixed;left:14px;right:14px;bottom:calc(92px + var(--sb));background:#101310;color:#fff;border-radius:14px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;z-index:20}
+.toast{position:fixed;left:14px;right:14px;top:calc(var(--st) + 10px);background:#101310;color:#fff;border-radius:14px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;z-index:20}
 .toast.on{display:flex}
 .toast button{background:none;border:0;color:#9fe0b0;font-weight:500;font-size:17px;padding:6px}
 .stat{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -125,6 +125,11 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px
       <div class="brand"><img id="logo" src="logo.svg" alt="flightmode"><span class="wm" id="wm">flightmode</span><span class="evn" id="evName"></span></div>
       <div class="right"><span class="live off" id="live">…</span><button class="ib" id="btnTheme" aria-label="Hell/Dunkel">☀︎</button></div>
     </div>
+    <div class="tabs">
+      <button id="tabList" class="on">Gäste</button>
+      <button id="tabLists">Listen</button>
+      <button id="tabMore">Mehr</button>
+    </div>
     <div class="prog">
       <div class="nums"><span class="big" id="pNum">0 / 0</span><span class="sm" id="pSub"></span></div>
       <div class="bar"><i id="pBar"></i></div>
@@ -137,11 +142,6 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px
   <main id="main"></main>
 </div>
 <button class="fab" id="fab" aria-label="Gast hinzufügen">+</button>
-<nav>
-  <button id="tabList" class="on">Gäste</button>
-  <button id="tabLists">Listen</button>
-  <button id="tabMore">Mehr</button>
-</nav>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastUndo">Rückgängig</button></div>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 
