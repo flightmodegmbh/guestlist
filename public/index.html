@@ -147,6 +147,7 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px
 
 <script type="module">
 import {applyOp,CATS,hasFullName} from './ops.js';
+import {analyze,tableFromText} from './importer.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -334,22 +335,58 @@ function guestSheet(id){
   if(id&&role==='admin')$('fD').onclick=()=>{if(confirm('Gast löschen?')){send([{t:'delete',eid:cur,gid:id}]);closeSheet()}};
   if(!id)setTimeout(()=>$('fN').focus(),50);
 }
+let xlsxP=null;
+function loadXlsx(){
+  if(window.XLSX)return Promise.resolve();
+  return xlsxP||(xlsxP=new Promise((res,rej)=>{const t=document.createElement('script');t.src='vendor/xlsx.full.min.js';t.onload=res;t.onerror=()=>{xlsxP=null;rej()};document.head.appendChild(t)}));
+}
 function importSheet(){
   openSheet(`<h2>Gäste importieren</h2>
-    <label>Eine Zeile pro Gast. Optional: Name; Begleitung; Kategorie; Tisch (Semikolon oder Tab, auch aus Excel kopierbar)</label>
-    <textarea id="iT" placeholder="Anna Muster; 1; VIP; 3&#10;Max Beispiel"></textarea>
-    <button class="btn" id="iS">Importieren</button><button class="btn sec" id="iX">Abbrechen</button>`);
+    <div class="hint">Excel- oder CSV-Datei wählen oder Liste einfügen. Vorname, Nachname, «+1», Kategorie und Tisch werden automatisch erkannt.</div>
+    <input type="file" id="iF" accept=".xlsx,.xls,.csv,.txt,.tsv" class="hidden">
+    <button class="btn" id="iPick">Datei wählen (Excel / CSV)</button>
+    <label>oder Namen einfügen (eine Zeile pro Gast)</label>
+    <textarea id="iT" placeholder="Anna Muster +1&#10;Ben Beispiel (VIP)&#10;Muster, Clara"></textarea>
+    <button class="btn sec" id="iCheck">Einfügen prüfen</button>
+    <div class="msg" id="iMsg" style="font-weight:500;min-height:22px;margin-top:8px"></div>
+    <button class="btn sec" id="iX">Abbrechen</button>`);
   $('iX').onclick=closeSheet;
-  $('iS').onclick=()=>{
-    const gs=[],skipped=[];
-    $('iT').value.split(/\r?\n/).forEach(l=>{
-      const p=l.split(/[;\t]/).map(x=>x.trim());if(!p[0])return;
-      if(!hasFullName(p[0])){skipped.push(p[0]);return}
-      gs.push({id:uid(),name:p[0],plus:parseInt(p[1])||0,cat:CATS.find(c=>c.toLowerCase()===(p[2]||'').toLowerCase())||'Gast',table:p[3]||'',note:''});
-    });
-    const ops=[];for(let i=0;i<gs.length;i+=200)ops.push({t:'import',eid:cur,gs:gs.slice(i,i+200)});
-    if(ops.length)send(ops);
-    closeSheet();toast(gs.length+' Gäste importiert'+(skipped.length?`, ${skipped.length} ohne Nachnamen übersprungen: ${skipped.slice(0,3).join(', ')}${skipped.length>3?'…':''}`:''),null);
+  $('iPick').onclick=()=>$('iF').click();
+  $('iF').onchange=async()=>{
+    const f=$('iF').files[0];if(!f)return;$('iMsg').textContent='Lese '+f.name+'…';
+    try{
+      let table;
+      if(/\.(csv|txt|tsv)$/i.test(f.name)){table=tableFromText(await f.text())}
+      else{await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+        table=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}
+      preview(table,f.name);
+    }catch(e){$('iMsg').textContent='Datei konnte nicht gelesen werden.'}
+  };
+  $('iCheck').onclick=()=>{const t=$('iT').value;if(!t.trim()){$('iMsg').textContent='Bitte zuerst Namen einfügen.';return}preview(tableFromText(t),'Einfügung')};
+}
+function preview(table,src){
+  const existing=ev().guests.map(g=>g.name);
+  const r=analyze(table,existing);
+  const n=r.rows.length,vip=r.rows.filter(x=>x.cat==='VIP').length,pl=r.rows.filter(x=>x.plus>0).length,persons=r.rows.reduce((a,x)=>a+1+x.plus,0);
+  openSheet(`<h2>${n} Gäste erkannt</h2>
+    <div class="hint">${esc(src)} · ${persons} Personen inkl. Begleitung</div>
+    <div class="prog" style="margin-top:8px">
+      <div class="stat"><span>Gäste</span><b>${n}</b></div>
+      ${vip?`<div class="stat"><span>davon VIP</span><b>${vip}</b></div>`:''}
+      ${pl?`<div class="stat"><span>mit Begleitung (+1 …)</span><b>${pl}</b></div>`:''}
+      ${r.skipped.length?`<div class="stat"><span>Übersprungen</span><b>${r.skipped.length}</b></div>`:''}
+    </div>
+    ${r.mapping.length?`<label>Erkannte Spalten</label><div class="hint">${r.mapping.map(m=>`${esc(m.col)} → <b>${esc(m.label)}</b>`).join('<br>')}</div>`:''}
+    ${r.ignored.length?`<div class="hint">Nicht verwendet: ${r.ignored.map(esc).join(', ')}</div>`:''}
+    ${r.skipped.length?`<label>Übersprungen</label><div class="hint">${r.skipped.slice(0,6).map(x=>`${esc(x.text)} <i>(${esc(x.reason)})</i>`).join('<br>')}${r.skipped.length>6?`<br>… und ${r.skipped.length-6} weitere`:''}</div>`:''}
+    ${n?`<label>Vorschau</label><div class="hint">${r.rows.slice(0,5).map(x=>`${esc(x.name)}${x.plus?' +'+x.plus:''}${x.cat!=='Gast'?' · '+x.cat:''}`).join('<br>')}${n>5?'<br>…':''}</div>`:''}
+    ${n?`<button class="btn" id="pOk">${n} Gäste importieren</button>`:'<div class="msg err" style="color:var(--bad);font-weight:500">Keine gültigen Gäste gefunden.</div>'}
+    <button class="btn sec" id="pBack">Zurück</button>`);
+  $('pBack').onclick=importSheet;
+  if(n)$('pOk').onclick=()=>{
+    const gs=r.rows.map(x=>({id:uid(),...x}));
+    const ops=[];for(let i=0;i<gs.length;i+=100)ops.push({t:'import',eid:cur,gs:gs.slice(i,i+100)});
+    send(ops);closeSheet();toast(n+' Gäste importiert',null);
   };
 }
 function exportCsv(){
