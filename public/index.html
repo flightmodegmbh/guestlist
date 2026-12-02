@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" id="themeMeta">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@300,400,500&display=swap">
+<title>Flightmode Gästeliste</title>
+<style>
+/* Hell = Standard (draussen im Sonnenlicht am besten lesbar). Dunkel = Abend/Club. */
+:root{
+  --bg:#f3f5f3;--card:#ffffff;--card2:#e7ebe8;--line:#c9d1cb;
+  --txt:#0a0c0a;--mute:#454d47;
+  --acc:#4a604f;--acc-t:#ffffff;
+  --ok:#17622f;--ok-bg:#dcefe2;--ok-line:#7fb08c;
+  --warn-bg:#ffd54a;--warn-t:#1a1400;
+  --bad:#a61b1b;
+  --r:16px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);
+  --f:"Clash Grotesk",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+}
+[data-theme=dark]{
+  --bg:#0a0c0a;--card:#161b17;--card2:#232a24;--line:#3a443c;
+  --txt:#ffffff;--mute:#bcc6be;
+  --acc:#4a604f;--acc-t:#ffffff;
+  --ok:#7fe0a0;--ok-bg:#12301c;--ok-line:#2f7a47;
+  --warn-bg:#ffd54a;--warn-t:#1a1400;
+  --bad:#ff8a8a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:400 17px/1.35 var(--f);overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:flex;flex-direction:column;height:100dvh}
+header{padding:calc(var(--st) + 10px) 14px 8px;background:var(--bg)}
+.title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand img{height:26px;display:none}
+.wm{font-weight:500;font-size:22px;letter-spacing:-.02em}
+.evn{font-size:15px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.right{display:flex;gap:8px;align-items:center}
+.live{font-size:13px;font-weight:500;padding:6px 10px;border-radius:14px;border:2px solid var(--ok-line);color:var(--ok);background:var(--ok-bg);white-space:nowrap}
+.live.off{border-color:var(--bad);color:var(--bad);background:var(--card)}
+.ib{width:46px;height:46px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:20px}
+.prog{margin-top:8px;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.prog .nums{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.prog .big{font-size:34px;font-weight:500;letter-spacing:-.02em}
+.prog .sm{color:var(--mute);font-size:14px;text-align:right}
+.bar{height:12px;background:var(--card2);border-radius:8px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.search{margin-top:8px;width:100%;height:54px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 16px;outline:none;font-size:18px}
+.search:focus{border-color:var(--acc)}
+.chips{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--txt);font-weight:500}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
+main{flex:1;overflow-y:auto;padding:2px 14px calc(150px + var(--sb));-webkit-overflow-scrolling:touch}
+.g{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:8px 8px 8px 14px;margin-top:8px;min-height:76px}
+.g.done{background:var(--ok-bg);border-color:var(--ok-line)}
+.g .info{flex:1;min-width:0}
+.g .n{font-weight:500;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g.done .n{text-decoration:none}
+.g .m{color:var(--mute);font-size:14px;margin-top:2px}
+.tag{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:8px;background:var(--card2);margin-right:4px;color:var(--txt)}
+.tag.vip{background:var(--warn-bg);color:var(--warn-t)}
+.ci{flex:none;width:104px;height:60px;border-radius:14px;border:2px solid var(--acc);background:var(--acc);color:var(--acc-t);font-weight:500;font-size:17px}
+.g.done .ci{background:transparent;color:var(--ok);border-color:var(--ok)}
+.empty{text-align:center;color:var(--mute);margin-top:60px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:2px solid var(--line);padding:8px 12px calc(8px + var(--sb));gap:8px}
+nav button{flex:1;height:56px;border:2px solid transparent;border-radius:14px;background:transparent;color:var(--mute);font-size:14px;font-weight:500}
+nav button.on{color:var(--txt);background:var(--card);border-color:var(--line)}
+.fab{position:fixed;right:16px;bottom:calc(88px + var(--sb));width:64px;height:64px;border-radius:32px;border:0;background:var(--acc);color:var(--acc-t);font-size:34px;box-shadow:0 6px 18px #0004}
+.sheet-bg{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:10}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-height:92dvh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + var(--sb))}
+.sheet h2{margin:0 0 8px;font-size:22px;font-weight:500}
+label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px 0 4px}
+.sheet input,.sheet select,.sheet textarea{width:100%;height:54px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 14px;outline:none;font-size:18px}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{border-color:var(--acc)}
+.sheet textarea{height:170px;padding:12px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{height:56px;border-radius:14px;border:2px solid var(--acc);background:var(--acc);color:var(--acc-t);font-weight:500;width:100%;margin-top:12px}
+.btn.sec{background:var(--card);color:var(--txt);border-color:var(--line)}
+.btn.del{background:var(--card);color:var(--bad);border-color:var(--bad)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:26px}
+.stepper span{flex:1;text-align:center;font-size:24px;font-weight:500}
+.toast{position:fixed;left:14px;right:14px;bottom:calc(92px + var(--sb));background:#101310;color:#fff;border-radius:14px;padding:14px 16px;display:none;justify-content:space-between;align-items:center;z-index:20}
+.toast.on{display:flex}
+.toast button{background:none;border:0;color:#9fe0b0;font-weight:500;font-size:17px;padding:6px}
+.stat{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.lc{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;margin-top:10px}
+.lc .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lc .nm{font-weight:500;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{flex:none;font-size:12px;font-weight:500;padding:3px 9px;border-radius:10px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-line)}
+.st.cl{background:var(--card2);color:var(--mute);border-color:var(--line)}
+.lc .cnt{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:8px}
+.lc .acts{display:flex;gap:8px;margin-top:10px}
+.lc .acts .btn{margin:0;height:48px;font-size:16px}
+.hint{color:var(--mute);font-size:14px;margin:6px 2px}
+.linkbox{word-break:break-all;background:var(--card2);border-radius:12px;padding:12px;font-size:15px;margin-top:8px}
+.hidden{display:none!important}
+#login{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;justify-content:center;padding:24px}
+#login.on{display:flex}
+#login h1{font-size:30px;font-weight:500;margin:0 0 6px;letter-spacing:-.02em}
+#login p{color:var(--mute);margin:0 0 16px}
+#login input{height:60px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-size:20px;outline:none}
+#loginErr{color:var(--bad);min-height:24px;margin-top:8px;font-weight:500}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>flightmode<br>Gästeliste</h1>
+  <p>Bitte Zugangscode eingeben.</p>
+  <input id="code" type="password" autocomplete="current-password" placeholder="Zugangscode">
+  <button class="btn" id="loginBtn">Öffnen</button>
+  <div id="loginErr"></div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="title">
+      <div class="brand"><img id="logo" src="logo.svg" alt="flightmode"><span class="wm" id="wm">flightmode</span><span class="evn" id="evName"></span></div>
+      <div class="right"><span class="live off" id="live">…</span><button class="ib" id="btnTheme" aria-label="Hell/Dunkel">☀︎</button></div>
+    </div>
+    <div class="prog">
+      <div class="nums"><span class="big" id="pNum">0 / 0</span><span class="sm" id="pSub"></span></div>
+      <div class="bar"><i id="pBar"></i></div>
+    </div>
+    <div id="listCtl">
+      <input class="search" id="q" type="search" placeholder="Name suchen…" autocomplete="off">
+      <div class="chips" id="chips"></div>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab" aria-label="Gast hinzufügen">+</button>
+<nav>
+  <button id="tabList" class="on">Gäste</button>
+  <button id="tabLists">Listen</button>
+  <button id="tabMore">Mehr</button>
+</nav>
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="toastUndo">Rückgängig</button></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+
+<script type="module">
+import {applyOp,CATS} from './ops.js';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const people=g=>1+(+g.plus||0);
+
+/* ---------- Theme ---------- */
+function setTheme(t){document.documentElement.dataset.theme=t;ls.set('gl-theme',t);
+  $('themeMeta').content=t==='dark'?'#0a0c0a':'#ffffff';$('btnTheme').textContent=t==='dark'?'☀︎':'☾'}
+setTheme(ls.get('gl-theme')||'light');
+$('btnTheme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+/* ---------- Logo (logo.svg ablegen, sonst Wortmarke) ---------- */
+$('logo').onload=()=>{$('logo').style.display='block';$('wm').style.display='none'};
+
+/* ---------- State: Serverstand + noch nicht gesendete Aktionen ---------- */
+let code=ls.get('gl-code')||'',authed=false,server=null,cur=ls.get('gl-cur')||'';
+let outbox=[];try{outbox=JSON.parse(ls.get('gl-outbox')||'[]')}catch(e){}
+let role='admin',S={events:{}},view='list',filter='all',query='',undoFn=null,toastT=null,flushing=false,online=false;
+const persist=()=>ls.set('gl-outbox',JSON.stringify(outbox));
+function recompute(){
+  S=server?structuredClone(server):{v:0,events:{}};
+  outbox.forEach(o=>applyOp(S,o));
+  if(!S.events[cur])cur=Object.keys(S.events)[0]||'';
+}
+const ev=()=>S.events[cur]||{name:'',guests:[]};
+function send(ops){outbox.push(...ops);persist();recompute();render();flush()}
+
+async function api(path,body){
+  const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'x-access-code':code,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  let data=null;try{data=await r.json()}catch(e){}
+  if(data&&data.role)role=data.role;
+  return{status:r.status,data};
+}
+function setOnline(o){online=o;const l=$('live');
+  l.className='live'+(o&&!outbox.length?'':' off');
+  l.textContent=o?(outbox.length?`Sendet ${outbox.length}…`:'● Live'):`Offline${outbox.length?' ('+outbox.length+')':''}`}
+function logout(msg){authed=false;code='';ls.set('gl-code','');showLogin(msg)}
+async function flush(){
+  if(flushing||!outbox.length||!authed){setOnline(online);return}
+  flushing=true;
+  try{
+    while(outbox.length){
+      const batch=outbox.slice(0,100);
+      const r=await api('ops',{ops:batch});
+      if(r.status===200){outbox.splice(0,batch.length);persist();if(!server||r.data.v>=server.v)server=r.data;recompute();render();setOnline(true)}
+      else if(r.status===401){logout('Zugangscode falsch');break}
+      else if(r.status===400){outbox.splice(0,batch.length);persist()}
+      else{setOnline(false);break}
+    }
+  }catch(e){setOnline(false)}
+  flushing=false;setOnline(online);
+}
+async function poll(){
+  if(!authed||flushing||document.hidden)return;
+  try{
+    const r=await api('state?v='+(server?server.v:0));
+    if(r.status===200){
+      if(!r.data.same&&(!server||r.data.v>server.v)){server=r.data;recompute();render()}
+      setOnline(true);if(outbox.length)flush();
+    }else if(r.status===401)logout('Zugangscode falsch');
+    else setOnline(false);
+  }catch(e){setOnline(false)}
+}
+setInterval(poll,2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+addEventListener('online',()=>{poll()});
+
+/* ---------- Login ---------- */
+function showLogin(msg){$('login').classList.add('on');$('loginErr').textContent=msg||''}
+async function tryLogin(c){
+  code=c;$('loginErr').textContent='';
+  try{
+    const r=await api('state');
+    if(r.status===200){ls.set('gl-code',code);authed=true;server=r.data;$('login').classList.remove('on');recompute();render();setOnline(true);flush();return}
+    $('loginErr').textContent=r.status===401?'Zugangscode falsch':(r.data&&r.data.error)||'Server nicht erreichbar';
+  }catch(e){
+    // offline: gespeicherten Code weiter verwenden, App trotzdem öffnen
+    if(ls.get('gl-code')===c&&c){authed=true;$('login').classList.remove('on');recompute();render();setOnline(false)}
+    else $('loginErr').textContent='Keine Verbindung';
+  }
+}
+$('loginBtn').onclick=()=>tryLogin($('code').value.trim());
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+
+/* ---------- Anzeige ---------- */
+function stats(){
+  const gs=ev().guests;
+  return{total:gs.reduce((a,g)=>a+people(g),0),done:gs.filter(g=>g.in).reduce((a,g)=>a+(g.inCount??people(g)),0),gs:gs.length,gsIn:gs.filter(g=>g.in).length};
+}
+function fmtD(d){return d?new Date(d+'T12:00:00').toLocaleDateString('de-CH',{day:'numeric',month:'short',year:'numeric'}):''}
+function renderHead(){
+  const s=stats(),e=ev();
+  $('evName').textContent=[e.name,fmtD(e.date)].filter(Boolean).join(' · ');
+  $('pNum').textContent=`${s.done} / ${s.total}`;
+  const cap=e.cap?`<br>Kapazität ${e.cap} · ${Math.max(0,e.cap-s.done)} frei`:'';
+  $('pSub').innerHTML=`Personen drin<br>${s.gsIn} von ${s.gs} Einträgen${cap}`;
+  $('pBar').style.width=(s.total?Math.min(100,s.done/s.total*100):0)+'%';
+  $('pBar').style.background=(e.cap&&s.done>e.cap)?'var(--bad)':'var(--ok)';
+  const open=e.guests.filter(g=>!g.in).length;
+  const f=[['all','Alle'],['open','Offen ('+open+')'],['in','Drin'],['VIP','VIP']];
+  $('chips').innerHTML=f.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
+  $('listCtl').classList.toggle('hidden',view!=='list');
+  $('fab').classList.toggle('hidden',view!=='list');
+  $('tabLists').classList.toggle('hidden',role!=='admin');
+  $('tabList').classList.toggle('on',view==='list');
+  $('tabLists').classList.toggle('on',view==='lists');
+  $('tabMore').classList.toggle('on',view==='more');
+}
+function renderList(){
+  const q=query.trim().toLowerCase();
+  const LN=Object.fromEntries((ev().lists||[]).map(l=>[l.id,l.name]));
+  const gs=ev().guests.filter(g=>{
+    if(filter==='open'&&g.in)return false;
+    if(filter==='in'&&!g.in)return false;
+    if(filter==='VIP'&&g.cat!=='VIP')return false;
+    if(q&&!(g.name+' '+(g.note||'')+' '+(g.table||'')).toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>(a.in-b.in)||a.name.localeCompare(b.name,'de'));
+  if(!gs.length){$('main').innerHTML=`<div class="empty">${!server?'Lade…':ev().guests.length?'Keine Treffer.':'Noch keine Gäste.<br>Tippe auf + oder importiere unter «Mehr».'}</div>`;return}
+  $('main').innerHTML=gs.map(g=>`<div class="g ${g.in?'done':''}">
+    <div class="info" data-edit="${esc(g.id)}"><div class="n">${esc(g.name)}</div>
+    <div class="m">${g.cat&&g.cat!=='Gast'?`<span class="tag ${g.cat==='VIP'?'vip':''}">${esc(g.cat)}</span>`:''}${g.list&&LN[g.list]?`via ${esc(LN[g.list])} · `:''}${g.plus?`+${g.plus} · `:''}${g.table?`Tisch ${esc(g.table)} · `:''}${esc(g.note||'')}${g.in?` <b style="color:var(--ok)">✓ ${new Date(g.inAt).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</b>`:''}</div></div>
+    <button class="ci" data-ci="${esc(g.id)}">${g.in?'✓ Drin':'Check-in'}</button></div>`).join('');
+}
+function renderMore(){
+  const s=stats();
+  const byCat=CATS.map(c=>{const l=ev().guests.filter(g=>(g.cat||'Gast')===c);return[c,l.reduce((a,g)=>a+people(g),0),l.filter(g=>g.in).reduce((a,g)=>a+(g.inCount??people(g)),0)]}).filter(x=>x[1]);
+  $('main').innerHTML=`<div class="prog" style="margin-top:8px"><b>Statistik</b>
+    <div class="stat"><span>Personen erwartet</span><b>${s.total}</b></div>
+    <div class="stat"><span>Eingecheckt</span><b>${s.done}</b></div>
+    <div class="stat"><span>Noch offen</span><b>${s.total-s.done}</b></div>
+    ${byCat.map(([c,t,d])=>`<div class="stat"><span>${c}</span><b>${d} / ${t}</b></div>`).join('')}</div>
+    ${role==='admin'?`<button class="btn" id="bEvent">Event wechseln / neu</button>
+    <button class="btn sec" id="bEdit">Event bearbeiten</button>
+    <button class="btn sec" id="bImport">Gäste importieren</button>`:''}
+    <button class="btn sec" id="bExport">Als CSV exportieren</button>
+    ${role==='admin'?`<button class="btn del" id="bReset">Alle Check-ins zurücksetzen</button>`:''}
+    <button class="btn sec" id="bOut">Abmelden</button>`;
+  if(role==='admin'){$('bEvent').onclick=eventSheet;$('bEdit').onclick=()=>eventForm(cur);$('bImport').onclick=importSheet;
+    $('bReset').onclick=()=>{if(confirm('Alle Check-ins dieses Events zurücksetzen? (gilt für alle Geräte)'))send([{t:'reset',eid:cur}])}}
+  $('bExport').onclick=exportCsv;
+  $('bOut').onclick=()=>logout('');
+}
+function render(){if(role!=='admin'&&view==='lists')view='list';renderHead();view==='list'?renderList():view==='lists'?renderLists():renderMore();setOnline(online)}
+
+function toast(msg,fn){clearTimeout(toastT);undoFn=fn;$('toastTxt').textContent=msg;$('toastUndo').style.display=fn?'':'none';$('toast').classList.add('on');toastT=setTimeout(()=>$('toast').classList.remove('on'),5000)}
+$('toastUndo').onclick=()=>{undoFn&&undoFn();undoFn=null;$('toast').classList.remove('on')};
+
+function toggleIn(id){
+  const g=ev().guests.find(x=>x.id===id);if(!g)return;
+  if(!g.in){
+    navigator.vibrate&&navigator.vibrate(40);
+    send([{t:'checkin',eid:cur,gid:id,in:true,at:Date.now(),count:people(g)}]);
+    toast(g.name+' eingecheckt',()=>send([{t:'checkin',eid:cur,gid:id,in:false}]));
+  }else{
+    if(!confirm(g.name+' wieder auschecken?'))return;
+    send([{t:'checkin',eid:cur,gid:id,in:false}]);
+  }
+}
+function openSheet(html){$('sheet').innerHTML=html;$('sheetBg').classList.add('open')}
+function closeSheet(){$('sheetBg').classList.remove('open')}
+$('sheetBg').onclick=e=>{if(e.target===$('sheetBg'))closeSheet()};
+
+function guestSheet(id){
+  const g=id?ev().guests.find(x=>x.id===id):{name:'',plus:0,cat:'Gast',table:'',note:''};
+  if(!g)return;let plus=+g.plus||0;
+  openSheet(`<h2>${id?'Gast bearbeiten':'Neuer Gast'}</h2>
+    <label>Name</label><input id="fN" value="${esc(g.name)}" autocomplete="off">
+    <label>Begleitpersonen</label><div class="stepper"><button id="mi">−</button><span id="pl">${plus}</span><button id="pi">+</button></div>
+    <div class="row"><div><label>Kategorie</label><select id="fC">${CATS.map(c=>`<option ${c===(g.cat||'Gast')?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div><label>Tisch</label><input id="fT" value="${esc(g.table||'')}"></div></div>
+    <label>Notiz</label><input id="fNo" value="${esc(g.note||'')}">
+    <button class="btn" id="fS">Speichern</button>
+    ${id&&role==='admin'?'<button class="btn del" id="fD">Löschen</button>':''}
+    <button class="btn sec" id="fX">Abbrechen</button>`);
+  $('mi').onclick=()=>{plus=Math.max(0,plus-1);$('pl').textContent=plus};
+  $('pi').onclick=()=>{plus++;$('pl').textContent=plus};
+  $('fX').onclick=closeSheet;
+  $('fS').onclick=()=>{
+    const name=$('fN').value.trim();if(!name){$('fN').focus();return}
+    send([{t:'upsert',eid:cur,g:{id:id||uid(),name,plus,cat:$('fC').value,table:$('fT').value.trim(),note:$('fNo').value.trim()}}]);
+    closeSheet();
+  };
+  if(id&&role==='admin')$('fD').onclick=()=>{if(confirm('Gast löschen?')){send([{t:'delete',eid:cur,gid:id}]);closeSheet()}};
+  if(!id)setTimeout(()=>$('fN').focus(),50);
+}
+function importSheet(){
+  openSheet(`<h2>Gäste importieren</h2>
+    <label>Eine Zeile pro Gast. Optional: Name; Begleitung; Kategorie; Tisch (Semikolon oder Tab, auch aus Excel kopierbar)</label>
+    <textarea id="iT" placeholder="Anna Muster; 1; VIP; 3&#10;Max Beispiel"></textarea>
+    <button class="btn" id="iS">Importieren</button><button class="btn sec" id="iX">Abbrechen</button>`);
+  $('iX').onclick=closeSheet;
+  $('iS').onclick=()=>{
+    const gs=[];
+    $('iT').value.split(/\r?\n/).forEach(l=>{
+      const p=l.split(/[;\t]/).map(x=>x.trim());if(!p[0])return;
+      gs.push({id:uid(),name:p[0],plus:parseInt(p[1])||0,cat:CATS.find(c=>c.toLowerCase()===(p[2]||'').toLowerCase())||'Gast',table:p[3]||'',note:''});
+    });
+    const ops=[];for(let i=0;i<gs.length;i+=200)ops.push({t:'import',eid:cur,gs:gs.slice(i,i+200)});
+    if(ops.length)send(ops);
+    closeSheet();toast(gs.length+' Gäste importiert',null);
+  };
+}
+function exportCsv(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Name','Begleitung','Kategorie','Tisch','Notiz','Liste','Eingecheckt','Zeit']].concat(
+    ev().guests.map(g=>[g.name,g.plus||0,g.cat||'Gast',g.table||'',g.note||'',((ev().lists||[]).find(l=>l.id===g.list)||{}).name||'',g.in?'ja':'nein',g.inAt?new Date(g.inAt).toLocaleString('de-CH'):'']));
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=(ev().name||'gaeste').replace(/[^\w\-]+/g,'_')+'.csv';a.click();
+}
+function eventSheet(){
+  const list=Object.entries(S.events);
+  openSheet(`<h2>Event wählen</h2>
+    ${list.map(([id,e])=>`<button class="btn ${id===cur?'':'sec'}" data-ev="${esc(id)}">${esc(e.name)}${e.date?' · '+fmtD(e.date):''} (${e.guests.length})</button>`).join('')}
+    <button class="btn sec" id="eNew">+ Neues Event</button>
+    ${list.length>1?'<button class="btn del" id="eDel">Aktuelles Event löschen</button>':''}
+    <button class="btn sec" id="eX">Schliessen</button>`);
+  $('sheet').querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{cur=b.dataset.ev;ls.set('gl-cur',cur);closeSheet();render()});
+  $('eX').onclick=closeSheet;
+  $('eNew').onclick=()=>eventForm(null);
+  if($('eDel'))$('eDel').onclick=()=>{if(confirm('Event «'+ev().name+'» mit allen Gästen und Listen löschen? (gilt für alle Geräte)')){send([{t:'deleteEvent',eid:cur}]);closeSheet()}};
+}
+function eventForm(id){
+  const e=id?ev():{name:'',date:'',venue:'',cap:0};
+  openSheet(`<h2>${id?'Event bearbeiten':'Neues Event'}</h2>
+    <label>Name</label><input id="eN" value="${esc(e.name)}" placeholder="z.B. Soluna Opening">
+    <div class="row"><div><label>Datum</label><input id="eD" type="date" value="${esc(e.date||'')}"></div>
+    <div><label>Kapazität</label><input id="eC" type="number" inputmode="numeric" min="0" value="${e.cap||''}" placeholder="optional"></div></div>
+    <label>Ort</label><input id="eV" value="${esc(e.venue||'')}" placeholder="z.B. Gessnerallee 46, Zürich">
+    <button class="btn" id="eS">${id?'Speichern':'Event erstellen'}</button><button class="btn sec" id="eX">Abbrechen</button>`);
+  $('eX').onclick=closeSheet;
+  $('eS').onclick=()=>{
+    const name=$('eN').value.trim();if(!name){$('eN').focus();return}
+    const d={name,date:$('eD').value,venue:$('eV').value.trim(),cap:parseInt($('eC').value)||0};
+    if(id)send([{t:'editEvent',eid:id,...d}]);
+    else{const nid=uid();cur=nid;ls.set('gl-cur',cur);send([{t:'addEvent',eid:nid,...d}])}
+    closeSheet();
+  };
+}
+
+/* ---------- Einladungslisten ---------- */
+const linkFor=l=>location.origin+'/l/'+l.token;
+const rndTok=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('')};
+const locked=l=>!l.open||(l.until&&Date.now()>Date.parse(l.until+'T23:59:59+01:00'));
+function renderLists(){
+  const e=ev(),ls_=e.lists||[];
+  $('main').innerHTML=`<button class="btn" id="lNew">+ Neue Einladungsliste</button>
+    <div class="hint">Jede Liste hat einen eigenen Link. Wer ihn hat, sieht nur die eigene Liste und kann bis zum Kontingent Gäste eintragen.</div>
+    ${ls_.map(l=>{const used=e.guests.filter(g=>g.list===l.id).length,cl=locked(l);
+      return `<div class="lc"><div class="top"><span class="nm">${esc(l.name)}</span><span class="st ${cl?'cl':''}">${cl?'Geschlossen':'Offen'}</span></div>
+      <div class="bar"><i style="width:${Math.min(100,used/l.quota*100)}%;background:var(--acc)"></i></div>
+      <div class="cnt"><span>${used} von ${l.quota} eingetragen</span><span>${l.until?'bis '+fmtD(l.until):'ohne Frist'}</span></div>
+      <div class="acts"><button class="btn" data-share="${esc(l.id)}">Link teilen</button><button class="btn sec" data-ledit="${esc(l.id)}">Bearbeiten</button></div></div>`}).join('')||'<div class="empty">Noch keine Listen.<br>Erstelle eine für DJs, Sponsoren oder Partner.</div>'}`;
+  $('lNew').onclick=()=>listForm(null);
+  $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareSheet(b.dataset.share));
+  $('main').querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>listForm(b.dataset.ledit));
+}
+function shareText(l){const e=ev();return `Hallo! Hier kannst du bis zu ${l.quota} Gäste für «${e.name}»${e.date?' ('+fmtD(e.date)+')':''} auf die Gästeliste setzen:\n${linkFor(l)}`+(l.until?`\nBitte bis ${fmtD(l.until)} eintragen.`:'')}
+function shareSheet(lid){
+  const l=(ev().lists||[]).find(x=>x.id===lid);if(!l)return;
+  openSheet(`<h2>${esc(l.name)}</h2>
+    <div class="hint">Diesen Link weitergeben (${l.quota} Plätze):</div>
+    <div class="linkbox">${esc(linkFor(l))}</div>
+    ${navigator.share?'<button class="btn" id="sShare">Teilen…</button>':''}
+    <button class="btn ${navigator.share?'sec':''}" id="sWa">WhatsApp</button>
+    <button class="btn sec" id="sCopy">Link kopieren</button>
+    <button class="btn sec" id="sMail">Per E-Mail</button>
+    <button class="btn sec" id="sX">Schliessen</button>`);
+  $('sX').onclick=closeSheet;
+  if($('sShare'))$('sShare').onclick=()=>navigator.share({title:ev().name,text:shareText(l)}).catch(()=>{});
+  $('sWa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText(l)),'_blank');
+  $('sMail').onclick=()=>{location.href='mailto:?subject='+encodeURIComponent('Gästeliste '+ev().name)+'&body='+encodeURIComponent(shareText(l))};
+  $('sCopy').onclick=async()=>{try{await navigator.clipboard.writeText(linkFor(l));$('sCopy').textContent='Kopiert ✓'}catch(e){prompt('Link kopieren:',linkFor(l))}};
+}
+function listForm(lid){
+  const l=lid?(ev().lists||[]).find(x=>x.id===lid):{name:'',quota:10,until:'',open:true};if(!l)return;
+  let q=l.quota,open=l.open!==false;
+  openSheet(`<h2>${lid?'Liste bearbeiten':'Neue Einladungsliste'}</h2>
+    <label>Für wen? (z.B. DJ Max, ZKB, Bar-Team)</label><input id="lN" value="${esc(l.name)}">
+    <label>Anzahl Plätze</label><div class="stepper"><button id="qm">−</button><span id="qv">${q}</span><button id="qp">+</button></div>
+    <label>Eintragen möglich bis (optional)</label><input id="lU" type="date" value="${esc(l.until||'')}">
+    ${lid?`<label>Status</label><button class="btn sec" id="lO" style="margin-top:0"></button>`:''}
+    <button class="btn" id="lS">${lid?'Speichern':'Liste erstellen'}</button>
+    ${lid?`<button class="btn sec" id="lR">Neuen Link erzeugen (alter Link wird ungültig)</button><button class="btn del" id="lD">Liste löschen</button>`:''}
+    <button class="btn sec" id="lX">Abbrechen</button>`);
+  const paint=()=>{if($('lO'))$('lO').textContent=open?'Offen – tippen zum Schliessen':'Geschlossen – tippen zum Öffnen'};paint();
+  $('qm').onclick=()=>{q=Math.max(1,q-1);$('qv').textContent=q};
+  $('qp').onclick=()=>{q=Math.min(500,q+1);$('qv').textContent=q};
+  if($('lO'))$('lO').onclick=()=>{open=!open;paint()};
+  $('lX').onclick=closeSheet;
+  $('lS').onclick=()=>{
+    const name=$('lN').value.trim();if(!name){$('lN').focus();return}
+    const d={name,quota:q,until:$('lU').value,open};
+    if(lid){send([{t:'editList',eid:cur,lid,l:d}]);closeSheet()}
+    else{const nl={id:uid(),token:rndTok(),...d};send([{t:'addList',eid:cur,l:nl}]);setTimeout(()=>shareSheet(nl.id),50)}
+  };
+  if(lid){
+    $('lR').onclick=()=>{if(confirm('Der bisherige Link funktioniert danach nicht mehr. Fortfahren?')){send([{t:'regenList',eid:cur,lid,token:rndTok()}]);setTimeout(()=>shareSheet(lid),50)}};
+    $('lD').onclick=()=>{
+      if(!confirm('Liste «'+l.name+'» löschen? Der Link funktioniert dann nicht mehr.'))return;
+      const n=ev().guests.filter(g=>g.list===lid).length;
+      const rm=n>0&&confirm(n+' eingetragene Gäste ebenfalls von der Gästeliste entfernen?\n\nOK = entfernen, Abbrechen = Gäste behalten');
+      send([{t:'delList',eid:cur,lid,rmGuests:rm}]);closeSheet();
+    };
+  }
+}
+
+$('main').addEventListener('click',e=>{
+  const c=e.target.closest('[data-ci]');if(c)return toggleIn(c.dataset.ci);
+  const d=e.target.closest('[data-edit]');if(d)guestSheet(d.dataset.edit);
+});
+$('chips').addEventListener('click',e=>{const f=e.target.dataset.f;if(f){filter=f;render()}});
+$('q').addEventListener('input',e=>{query=e.target.value;renderList()});
+$('fab').onclick=()=>guestSheet();
+$('tabList').onclick=()=>{view='list';render()};
+$('tabLists').onclick=()=>{view='lists';render()};
+$('tabMore').onclick=()=>{view='more';render()};
+
+render();
+if(code)tryLogin(code);else showLogin('');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

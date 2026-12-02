@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@300,400,500&display=swap">
+<title>Gästeliste · flightmode</title>
+<style>
+:root{--bg:#f3f5f3;--card:#fff;--card2:#e7ebe8;--line:#c9d1cb;--txt:#0a0c0a;--mute:#454d47;--acc:#4a604f;--ok:#17622f;--ok-bg:#dcefe2;--ok-line:#7fb08c;--bad:#a61b1b;--f:"Clash Grotesk",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:400 17px/1.4 var(--f)}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(40px + env(safe-area-inset-bottom))}
+.wm{font-weight:500;font-size:22px;letter-spacing:-.02em;margin-bottom:18px}
+h1{font-size:30px;line-height:1.1;font-weight:500;margin:0 0 6px;letter-spacing:-.02em}
+.meta{color:var(--mute);font-size:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:16px}
+.hello b{font-weight:500}
+.cnt{display:flex;justify-content:space-between;align-items:baseline}
+.cnt .big{font-size:32px;font-weight:500}
+.bar{height:12px;background:var(--card2);border-radius:8px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.row{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.row button{flex:none;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
+.lock{flex:none;color:var(--ok);font-weight:500;font-size:14px}
+input,textarea{width:100%;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 14px;outline:none;font-size:18px;height:56px}
+textarea{height:150px;padding:12px}
+input:focus,textarea:focus{border-color:var(--acc)}
+.btn{height:56px;border-radius:14px;border:2px solid var(--acc);background:var(--acc);color:#fff;font-weight:500;width:100%;margin-top:10px}
+.btn:disabled{opacity:.5}
+.link{background:none;border:0;color:var(--acc);font-weight:500;padding:10px 0;text-decoration:underline}
+.msg{margin-top:10px;font-weight:500;min-height:22px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.note{background:var(--ok-bg);border:2px solid var(--ok-line);border-radius:16px;padding:14px 16px;margin-top:16px}
+.hidden{display:none}
+.lbl{font-size:14px;font-weight:500;color:var(--mute);margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="wm">flightmode</div>
+  <div id="state"><p class="meta">Lade…</p></div>
+</div>
+<script>
+const token=location.pathname.split('/').filter(Boolean).pop();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,multi=false;
+const fmtDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+async function call(body){
+  const r=await fetch('/api/p/'+token,{method:body?'POST':'GET',headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  let data=null;try{data=await r.json()}catch(e){}
+  return{ok:r.ok,data,status:r.status};
+}
+async function load(){
+  try{const r=await call();
+    if(r.status===404){$('state').innerHTML='<h1>Link ungültig</h1><p class="meta">Dieser Link existiert nicht mehr. Bitte melde dich bei Flightmode für einen neuen Link.</p>';return}
+    if(!r.ok)throw 0;D=r.data;render();
+  }catch(e){$('state').innerHTML='<h1>Keine Verbindung</h1><p class="meta">Bitte versuche es gleich nochmal.</p>'}
+}
+function render(){
+  const {event:e,list:l,guests:gs}=D;const used=gs.length,free=Math.max(0,l.quota-used);
+  const info=[fmtDate(e.date),e.venue].filter(Boolean).join(' · ');
+  $('state').innerHTML=`
+    <h1>${esc(e.name)}</h1>
+    <div class="meta">${esc(info)}</div>
+    <div class="card hello">Hallo! Hier kannst du bis zu <b>${l.quota} Personen</b> auf die Gästeliste von <b>${esc(l.name)}</b> setzen.${l.until?`<br><span class="meta">Eintragen möglich bis ${new Date(l.until+'T12:00:00').toLocaleDateString('de-CH')}.</span>`:''}</div>
+    <div class="card"><div class="cnt"><span class="big">${used} / ${l.quota}</span><span class="meta">eingetragen</span></div>
+      <div class="bar"><i style="width:${Math.min(100,used/l.quota*100)}%"></i></div></div>
+    ${l.locked?`<div class="note">Diese Liste ist geschlossen. Änderungen sind nicht mehr möglich. Bei Fragen melde dich bei Flightmode.</div>`:
+    `<div class="card" id="form">${free?`
+      <div class="lbl">${multi?'Ein Name pro Zeile (Vor- und Nachname)':'Vor- und Nachname'}</div>
+      ${multi?'<textarea id="names" placeholder="Anna Muster&#10;Max Beispiel"></textarea>':'<input id="name" autocomplete="off" autocapitalize="words" placeholder="z.B. Anna Muster">'}
+      <button class="btn" id="add">Hinzufügen</button>
+      <button class="link" id="tog">${multi?'Einzeln eintragen':'Mehrere Namen auf einmal einfügen'}</button>
+      <div class="msg" id="msg"></div>`:'<b>Alle Plätze sind belegt.</b><div class="meta">Du kannst einen Eintrag entfernen, um Platz zu schaffen.</div><div class="msg" id="msg"></div>'}</div>`}
+    ${used?`<div class="card"><div class="lbl">Deine Liste</div>${gs.map(g=>`<div class="row"><span class="n">${esc(g.name)}</span>${g.in?'<span class="lock">✓ eingecheckt</span>':(l.locked?'':`<button data-del="${esc(g.id)}" aria-label="Entfernen">✕</button>`)}</div>`).join('')}</div>`:''}`;
+  const add=$('add');if(add)add.onclick=doAdd;
+  const tog=$('tog');if(tog)tog.onclick=()=>{multi=!multi;render()};
+  const nm=$('name');if(nm)nm.addEventListener('keydown',e=>{if(e.key==='Enter')doAdd()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>doDel(b.dataset.del));
+}
+function say(t,cls){const m=$('msg');if(m){m.textContent=t;m.className='msg '+cls}}
+async function doAdd(){
+  const raw=multi?$('names').value:$('name').value;
+  const names=raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(!names.length){say('Bitte einen Namen eingeben.','err');return}
+  $('add').disabled=true;
+  try{const r=await call({t:'add',names});
+    if(r.ok){D.guests=r.data.guests;render();say(names.length>1?names.length+' Personen hinzugefügt ✓':'Hinzugefügt ✓','ok')}
+    else{say((r.data&&r.data.error)||'Fehler','err');$('add').disabled=false}
+  }catch(e){say('Keine Verbindung','err');$('add').disabled=false}
+}
+async function doDel(gid){
+  const g=D.guests.find(x=>x.id===gid);if(!g||!confirm(g.name+' entfernen?'))return;
+  try{const r=await call({t:'del',gid});if(r.ok){D.guests=r.data.guests;render()}else alert((r.data&&r.data.error)||'Fehler')}catch(e){alert('Keine Verbindung')}
+}
+load();
+</script>
+</body>
+</html>
