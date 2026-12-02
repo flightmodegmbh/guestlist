@@ -20,8 +20,8 @@ function clean(g) {
 const cleanEv = (o) => ({ name: clip(o.name, 80).trim(), date: okDate(o.date), venue: clip(o.venue, 80).trim(), cap: int(o.cap, 0, 100000) });
 const cleanList = (o) => ({ name: clip(o.name, 80).trim(), quota: int(o.quota, 1, 500, 10), until: okDate(o.until), open: o.open !== false });
 
-// Ops, die nur Admins ausführen dürfen (Tür-Zugang darf nur einchecken und Gäste anlegen/ändern).
-export const isDoorOp = (op) => op && (op.t === 'checkin' || op.t === 'upsert');
+// Tür-Zugang darf ausschliesslich ein- und auschecken. Alles andere ist Admin-only.
+export const isDoorOp = (op) => op && op.t === 'checkin';
 
 export function applyOp(S, op) {
   if (!op || typeof op !== 'object') return;

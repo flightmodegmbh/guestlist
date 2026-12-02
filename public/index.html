@@ -252,7 +252,7 @@ function renderHead(){
   const f=[['all','Alle'],['open','Offen ('+open+')'],['in','Drin'],['VIP','VIP']];
   $('chips').innerHTML=f.map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-f="${k}">${l}</button>`).join('');
   $('listCtl').classList.toggle('hidden',view!=='list');
-  $('fab').classList.toggle('hidden',view!=='list');
+  $('fab').classList.toggle('hidden',view!=='list'||role!=='admin');
   $('tabLists').classList.toggle('hidden',role!=='admin');
   $('tabList').classList.toggle('on',view==='list');
   $('tabLists').classList.toggle('on',view==='lists');
@@ -268,7 +268,7 @@ function renderList(){
     if(q&&!(g.name+' '+(g.note||'')+' '+(g.table||'')).toLowerCase().includes(q))return false;
     return true;
   }).sort((a,b)=>(a.in-b.in)||a.name.localeCompare(b.name,'de'));
-  if(!gs.length){$('main').innerHTML=`<div class="empty">${!server?'Lade…':ev().guests.length?'Keine Treffer.':'Noch keine Gäste.<br>Tippe auf + oder importiere unter «Mehr».'}</div>`;return}
+  if(!gs.length){$('main').innerHTML=`<div class="empty">${!server?'Lade…':ev().guests.length?'Keine Treffer.':'Noch keine Gäste.'+(role==='admin'?'<br>Tippe auf + oder importiere unter «Mehr».':'')}</div>`;return}
   $('main').innerHTML=gs.map(g=>`<div class="g ${g.in?'done':''}">
     <div class="info" data-edit="${esc(g.id)}"><div class="n">${esc(g.name)}</div>
     <div class="m">${g.cat&&g.cat!=='Gast'?`<span class="tag ${g.cat==='VIP'?'vip':''}">${esc(g.cat)}</span>`:''}${g.list&&LN[g.list]?`via ${esc(LN[g.list])} · `:''}${g.plus?`+${g.plus} · `:''}${g.table?`Tisch ${esc(g.table)} · `:''}${esc(g.note||'')}${g.in?` <b style="color:var(--ok)">✓ ${new Date(g.inAt).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</b>`:''}</div></div>
@@ -325,7 +325,7 @@ function guestSheet(id){
     <div><label>Tisch</label><input id="fT" value="${esc(g.table||'')}"></div></div>
     <label>Notiz</label><input id="fNo" value="${esc(g.note||'')}">
     <button class="btn" id="fS">Speichern</button>
-    ${id&&role==='admin'?'<button class="btn del" id="fD">Löschen</button>':''}
+    ${id?'<button class="btn del" id="fD">Löschen</button>':''}
     <button class="btn sec" id="fX">Abbrechen</button>`);
   $('mi').onclick=()=>{plus=Math.max(0,plus-1);$('pl').textContent=plus};
   $('pi').onclick=()=>{plus++;$('pl').textContent=plus};
@@ -499,7 +499,7 @@ function listForm(lid){
 
 $('main').addEventListener('click',e=>{
   const c=e.target.closest('[data-ci]');if(c)return toggleIn(c.dataset.ci);
-  const d=e.target.closest('[data-edit]');if(d)guestSheet(d.dataset.edit);
+  const d=e.target.closest('[data-edit]');if(d&&role==='admin')guestSheet(d.dataset.edit);
 });
 $('chips').addEventListener('click',e=>{const f=e.target.dataset.f;if(f){filter=f;render()}});
 $('q').addEventListener('input',e=>{query=e.target.value;renderList()});
