@@ -171,6 +171,7 @@ const persist=()=>ls.set('gl-outbox',JSON.stringify(outbox));
 function recompute(){
   S=server?structuredClone(server):{v:0,events:{}};
   outbox.forEach(o=>applyOp(S,o));
+  if(role==='door')cur=Object.keys(S.events)[0]||'';
   if(!S.events[cur])cur=Object.keys(S.events)[0]||'';
 }
 const ev=()=>S.events[cur]||{name:'',guests:[]};
@@ -273,6 +274,7 @@ function renderList(){
     <div class="m">${g.cat&&g.cat!=='Gast'?`<span class="tag ${g.cat==='VIP'?'vip':''}">${esc(g.cat)}</span>`:''}${g.list&&LN[g.list]?`via ${esc(LN[g.list])} · `:''}${g.plus?`+${g.plus} · `:''}${g.table?`Tisch ${esc(g.table)} · `:''}${esc(g.note||'')}${g.in?` <b style="color:var(--ok)">✓ ${new Date(g.inAt).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</b>`:''}</div></div>
     <button class="ci" data-ci="${esc(g.id)}">${g.in?'✓ Drin':'Check-in'}</button></div>`).join('');
 }
+const doorEid=()=>S.doorEid&&S.events[S.doorEid]?S.doorEid:Object.keys(S.events)[0];
 function renderMore(){
   const s=stats();
   const byCat=CATS.map(c=>{const l=ev().guests.filter(g=>(g.cat||'Gast')===c);return[c,l.reduce((a,g)=>a+people(g),0),l.filter(g=>g.in).reduce((a,g)=>a+(g.inCount??people(g)),0)]}).filter(x=>x[1]);
@@ -281,13 +283,14 @@ function renderMore(){
     <div class="stat"><span>Eingecheckt</span><b>${s.done}</b></div>
     <div class="stat"><span>Noch offen</span><b>${s.total-s.done}</b></div>
     ${byCat.map(([c,t,d])=>`<div class="stat"><span>${c}</span><b>${d} / ${t}</b></div>`).join('')}</div>
+    ${role==='admin'?`<div class="prog" style="margin-top:10px"><div class="stat" style="border:0"><span>Tür-Zugang zeigt</span><b>${esc((S.events[doorEid()]||{}).name||'')}</b></div>${doorEid()===cur?'<div class="hint">✓ Das ist das aktuelle Event.</div>':'<button class="btn" id="bDoor" style="margin-top:4px">Dieses Event für Tür aktivieren</button>'}</div>`:''}
     ${role==='admin'?`<button class="btn" id="bEvent">Event wechseln / neu</button>
     <button class="btn sec" id="bEdit">Event bearbeiten</button>
     <button class="btn sec" id="bImport">Gäste importieren</button>`:''}
     <button class="btn sec" id="bExport">Als CSV exportieren</button>
     ${role==='admin'?`<button class="btn del" id="bReset">Alle Check-ins zurücksetzen</button>`:''}
     <button class="btn sec" id="bOut">Abmelden</button>`;
-  if(role==='admin'){$('bEvent').onclick=eventSheet;$('bEdit').onclick=()=>eventForm(cur);$('bImport').onclick=importSheet;
+  if(role==='admin'){if($('bDoor'))$('bDoor').onclick=()=>send([{t:'setDoorEvent',eid:cur}]);$('bEvent').onclick=eventSheet;$('bEdit').onclick=()=>eventForm(cur);$('bImport').onclick=importSheet;
     $('bReset').onclick=()=>{if(confirm('Alle Check-ins dieses Events zurücksetzen? (gilt für alle Geräte)'))send([{t:'reset',eid:cur}])}}
   $('bExport').onclick=exportCsv;
   $('bOut').onclick=()=>logout('');
@@ -400,7 +403,7 @@ function exportCsv(){
 function eventSheet(){
   const list=Object.entries(S.events);
   openSheet(`<h2>Event wählen</h2>
-    ${list.map(([id,e])=>`<button class="btn ${id===cur?'':'sec'}" data-ev="${esc(id)}">${esc(e.name)}${e.date?' · '+fmtD(e.date):''} (${e.guests.length})</button>`).join('')}
+    ${list.map(([id,e])=>`<button class="btn ${id===cur?'':'sec'}" data-ev="${esc(id)}">${esc(e.name)}${e.date?' · '+fmtD(e.date):''} (${e.guests.length})${id===doorEid()?' · Tür':''}</button>`).join('')}
     <button class="btn sec" id="eNew">+ Neues Event</button>
     ${list.length>1?'<button class="btn del" id="eDel">Aktuelles Event löschen</button>':''}
     <button class="btn sec" id="eX">Schliessen</button>`);

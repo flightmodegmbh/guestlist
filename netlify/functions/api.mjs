@@ -35,12 +35,16 @@ async function mutate(store, fn) {
   return { abort: 'Konflikt, bitte erneut versuchen', status: 409 };
 }
 
-// Tür-Zugang sieht keine Einladungslinks.
+// Welches Event der Tür-Zugang sieht (vom Admin gesetzt, sonst das erste).
+const doorEidOf = (state) => (state.doorEid && state.events[state.doorEid] ? state.doorEid : Object.keys(state.events)[0]);
+
+// Tür-Zugang sieht nur das aktive Event und keine Einladungslinks.
 function forRole(state, role) {
   if (role === 'admin') return { ...state, role };
-  const s = structuredClone(state);
-  for (const e of Object.values(s.events)) e.lists = (e.lists || []).map(({ token, ...rest }) => rest);
-  return { ...s, role };
+  const eid = doorEidOf(state);
+  const e = structuredClone(state.events[eid]);
+  e.lists = (e.lists || []).map(({ token, ...rest }) => rest);
+  return { v: state.v, events: { [eid]: e }, doorEid: eid, role };
 }
 
 export default async (req) => {
@@ -98,8 +102,13 @@ export default async (req) => {
     let body;
     try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
     if (!Array.isArray(body.ops) || body.ops.length > 100) return json({ error: 'bad ops' }, 400);
-    const ops = role === 'admin' ? body.ops : body.ops.filter(isDoorOp);
-    const res = await mutate(store, (state) => { for (const op of ops) { try { applyOp(state, op); } catch {} } });
+    const res = await mutate(store, (state) => {
+      const door = doorEidOf(state);
+      for (const op of body.ops) {
+        if (role !== 'admin' && !(isDoorOp(op) && op.eid === door)) continue;
+        try { applyOp(state, op); } catch {}
+      }
+    });
     if (res.abort) return json({ error: res.abort }, res.status || 400);
     return json(forRole(res.state, role));
   }

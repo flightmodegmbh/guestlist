@@ -35,7 +35,10 @@ export function applyOp(S, op) {
       if (ev) { const e = cleanEv(op); Object.assign(ev, { ...e, name: e.name || ev.name }); }
       break;
     case 'deleteEvent':
-      if (ev && Object.keys(S.events).length > 1) delete S.events[op.eid];
+      if (ev && Object.keys(S.events).length > 1) { delete S.events[op.eid]; if (S.doorEid === op.eid) delete S.doorEid; }
+      break;
+    case 'setDoorEvent':
+      if (ev) S.doorEid = op.eid;
       break;
     case 'upsert': {
       if (!ev || !op.g || !okId(op.g.id)) break;
