@@ -62,8 +62,8 @@ export default async (req) => {
       const { ev, l } = f;
       return json({
         event: { name: ev.name, date: ev.date, venue: ev.venue },
-        list: { name: l.name, quota: l.quota, until: l.until, locked: isLocked(l) },
-        guests: ev.guests.filter((g) => g.list === l.id).map((g) => ({ id: g.id, name: g.name, in: !!g.in })),
+        list: { name: l.name, quota: l.quota, until: l.until, locked: isLocked(l), used: listUsed(ev, l) },
+        guests: ev.guests.filter((g) => g.list === l.id).map((g) => ({ id: g.id, name: g.name, plus: g.plus || 0, in: !!g.in })),
       });
     }
     if (req.method === 'POST') {
@@ -77,7 +77,7 @@ export default async (req) => {
       const f = findList(res.state, token);
       return json({
         ok: true,
-        guests: f.ev.guests.filter((g) => g.list === f.l.id).map((g) => ({ id: g.id, name: g.name, in: !!g.in })),
+        guests: f.ev.guests.filter((g) => g.list === f.l.id).map((g) => ({ id: g.id, name: g.name, plus: g.plus || 0, in: !!g.in })),
         used: listUsed(f.ev, f.l),
       });
     }

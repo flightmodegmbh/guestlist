@@ -437,21 +437,21 @@ const locked=l=>!l.open||(l.until&&Date.now()>Date.parse(l.until+'T23:59:59+01:0
 function renderLists(){
   const e=ev(),ls_=e.lists||[];
   $('main').innerHTML=`<button class="btn" id="lNew">+ Neue Einladungsliste</button>
-    <div class="hint">Jede Liste hat einen eigenen Link. Wer ihn hat, sieht nur die eigene Liste und kann bis zum Kontingent Gäste eintragen.</div>
-    ${ls_.map(l=>{const used=e.guests.filter(g=>g.list===l.id).length,cl=locked(l);
+    <div class="hint">Jede Liste hat einen eigenen Link. Wer ihn hat, sieht nur die eigene Liste und kann bis zum Kontingent Personen (inkl. +1) eintragen.</div>
+    ${ls_.map(l=>{const used=e.guests.filter(g=>g.list===l.id).reduce((a,g)=>a+people(g),0),cl=locked(l);
       return `<div class="lc"><div class="top"><span class="nm">${esc(l.name)}</span><span class="st ${cl?'cl':''}">${cl?'Geschlossen':'Offen'}</span></div>
       <div class="bar"><i style="width:${Math.min(100,used/l.quota*100)}%;background:var(--acc)"></i></div>
-      <div class="cnt"><span>${used} von ${l.quota} eingetragen</span><span>${l.until?'bis '+fmtD(l.until):'ohne Frist'}</span></div>
+      <div class="cnt"><span>${used} von ${l.quota} Personen eingetragen</span><span>${l.until?'bis '+fmtD(l.until):'ohne Frist'}</span></div>
       <div class="acts"><button class="btn" data-share="${esc(l.id)}">Link teilen</button><button class="btn sec" data-ledit="${esc(l.id)}">Bearbeiten</button></div></div>`}).join('')||'<div class="empty">Noch keine Listen.<br>Erstelle eine für DJs, Sponsoren oder Partner.</div>'}`;
   $('lNew').onclick=()=>listForm(null);
   $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareSheet(b.dataset.share));
   $('main').querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>listForm(b.dataset.ledit));
 }
-function shareText(l){const e=ev();return `Hallo! Hier kannst du bis zu ${l.quota} Gäste für «${e.name}»${e.date?' ('+fmtD(e.date)+')':''} auf die Gästeliste setzen:\n${linkFor(l)}`+(l.until?`\nBitte bis ${fmtD(l.until)} eintragen.`:'')}
+function shareText(l){const e=ev();return `Hallo! Hier kannst du bis zu ${l.quota} Personen (inkl. Begleitung, z.B. «Anna Muster +1») für «${e.name}»${e.date?' ('+fmtD(e.date)+')':''} auf die Gästeliste setzen:\n${linkFor(l)}`+(l.until?`\nBitte bis ${fmtD(l.until)} eintragen.`:'')}
 function shareSheet(lid){
   const l=(ev().lists||[]).find(x=>x.id===lid);if(!l)return;
   openSheet(`<h2>${esc(l.name)}</h2>
-    <div class="hint">Diesen Link weitergeben (${l.quota} Plätze):</div>
+    <div class="hint">Diesen Link weitergeben (${l.quota} Personen inkl. +1):</div>
     <div class="linkbox">${esc(linkFor(l))}</div>
     ${navigator.share?'<button class="btn" id="sShare">Teilen…</button>':''}
     <button class="btn ${navigator.share?'sec':''}" id="sWa">WhatsApp</button>
@@ -469,7 +469,7 @@ function listForm(lid){
   let q=l.quota,open=l.open!==false;
   openSheet(`<h2>${lid?'Liste bearbeiten':'Neue Einladungsliste'}</h2>
     <label>Für wen? (z.B. DJ Max, ZKB, Bar-Team)</label><input id="lN" value="${esc(l.name)}">
-    <label>Anzahl Plätze</label><div class="stepper"><button id="qm">−</button><span id="qv">${q}</span><button id="qp">+</button></div>
+    <label>Anzahl Personen (inkl. Begleitung)</label><div class="stepper"><button id="qm">−</button><span id="qv">${q}</span><button id="qp">+</button></div>
     <label>Eintragen möglich bis (optional)</label><input id="lU" type="date" value="${esc(l.until||'')}">
     ${lid?`<label>Status</label><button class="btn sec" id="lO" style="margin-top:0"></button>`:''}
     <button class="btn" id="lS">${lid?'Speichern':'Liste erstellen'}</button>

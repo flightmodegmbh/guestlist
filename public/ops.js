@@ -109,7 +109,10 @@ export function isLocked(l) {
   if (l.until && Date.now() > Date.parse(l.until + 'T23:59:59+01:00')) return true;
   return false;
 }
-export const listUsed = (ev, l) => ev.guests.filter((g) => g.list === l.id).length;
+export const MAX_PLUS = 5; // max. Begleitpersonen pro Eintrag über Einladungslinks
+const persons = (g) => 1 + (+g.plus || 0);
+// Belegte Plätze = Personen inkl. Begleitung
+export const listUsed = (ev, l) => ev.guests.filter((g) => g.list === l.id).reduce((a, g) => a + persons(g), 0);
 
 // Gibt null bei Erfolg zurück, sonst einen Fehlertext.
 export function applyPublic(S, token, p) {
@@ -117,24 +120,36 @@ export function applyPublic(S, token, p) {
   if (!f) return 'Link ungültig';
   const { ev, l } = f;
   if (isLocked(l)) return 'Diese Liste ist geschlossen.';
+  const mine = ev.guests.filter((g) => g.list === l.id);
+  const free = l.quota - listUsed(ev, l);
+  const plural = (n) => (n === 1 ? 'Person' : 'Personen');
   if (p.t === 'add') {
-    const names = (Array.isArray(p.names) ? p.names : []).slice(0, 100).map((n) => clip(n, 120).replace(/\s+/g, ' ').trim()).filter(Boolean);
-    const mine = ev.guests.filter((g) => g.list === l.id);
-    const bad = names.find((n) => !hasFullName(n));
-    if (bad) return `Bitte Vor- und Nachname angeben: «${bad}»`;
+    // entries: [{name, plus}] (oder names: [string] ohne Begleitung)
+    const raw = Array.isArray(p.entries) ? p.entries : (Array.isArray(p.names) ? p.names.map((n) => ({ name: n, plus: 0 })) : []);
+    const entries = raw.slice(0, 100).map((e) => ({ name: clip(e && e.name, 120).replace(/\s+/g, ' ').trim(), plus: int(e && e.plus, 0, MAX_PLUS) })).filter((e) => e.name);
+    const bad = entries.find((e) => !hasFullName(e.name));
+    if (bad) return `Bitte Vor- und Nachname angeben: «${bad.name}»`;
     const have = new Set(mine.map((g) => g.name.toLowerCase()));
     const fresh = [];
-    for (const n of names) { if (!have.has(n.toLowerCase())) { have.add(n.toLowerCase()); fresh.push(n); } }
-    const free = l.quota - mine.length;
-    if (fresh.length > free) return free > 0 ? `Es sind nur noch ${free} Plätze frei.` : 'Alle Plätze sind belegt.';
-    for (const n of fresh)
-      ev.guests.push({ id: 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36), in: false, name: n, plus: 0, cat: 'Gast', table: '', note: '', list: l.id });
+    for (const e of entries) { if (!have.has(e.name.toLowerCase())) { have.add(e.name.toLowerCase()); fresh.push(e); } }
+    const need = fresh.reduce((a, e) => a + 1 + e.plus, 0);
+    if (need > free) return free > 0 ? `Es ist nur noch Platz für ${free} ${plural(free)} (inkl. Begleitung).` : 'Alle Plätze sind belegt.';
+    for (const e of fresh)
+      ev.guests.push({ id: 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36), in: false, name: e.name, plus: e.plus, cat: 'Gast', table: '', note: '', list: l.id });
     return null;
   }
-  const g = ev.guests.find((x) => x.id === p.gid && x.list === l.id);
+  const g = mine.find((x) => x.id === p.gid);
   if (!g) return 'Eintrag nicht gefunden';
   if (g.in) return 'Diese Person ist bereits eingecheckt.';
   if (p.t === 'del') { ev.guests = ev.guests.filter((x) => x !== g); return null; }
-  if (p.t === 'edit') { const n = clip(p.name, 120).trim(); if (!hasFullName(n)) return 'Bitte Vor- und Nachname angeben.'; g.name = n; return null; }
+  if (p.t === 'edit') {
+    if (p.name !== undefined) { const n = clip(p.name, 120).replace(/\s+/g, ' ').trim(); if (!hasFullName(n)) return 'Bitte Vor- und Nachname angeben.'; g.name = n; }
+    if (p.plus !== undefined) {
+      const np = int(p.plus, 0, MAX_PLUS);
+      if (np - (+g.plus || 0) > free) return 'Keine weiteren Plätze frei.';
+      g.plus = np;
+    }
+    return null;
+  }
   return 'Unbekannte Aktion';
 }
