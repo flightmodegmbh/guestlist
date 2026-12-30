@@ -46,7 +46,11 @@ export function applyOp(S, op) {
       if (!hasFullName(f.name)) break;
       const g = ev.guests.find((x) => x.id === op.g.id);
       if (g) Object.assign(g, f);
-      else ev.guests.push({ id: op.g.id, in: false, ...f });
+      else {
+        // Optional: direkt in eine Einladungsliste eintragen (nur beim Neuanlegen)
+        const lid = op.g.list && ev.lists.some((l) => l.id === op.g.list) ? { list: op.g.list } : {};
+        ev.guests.push({ id: op.g.id, in: false, ...f, ...lid });
+      }
       break;
     }
     case 'import':

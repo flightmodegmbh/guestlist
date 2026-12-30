@@ -98,6 +98,8 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin:12px
 .st.cl{background:var(--card2);color:var(--mute);border-color:var(--line)}
 .lc .cnt{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:8px}
 .lc .acts{display:flex;gap:8px;margin-top:10px}
+.lc .le{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:500;cursor:pointer}
+.lc .ladd{margin:10px 0 0;height:48px;font-size:16px}
 .lc .acts .btn{margin:0;height:48px;font-size:16px}
 .hint{color:var(--mute);font-size:14px;margin:6px 2px}
 .linkbox{word-break:break-all;background:var(--card2);border-radius:12px;padding:12px;font-size:15px;margin-top:8px}
@@ -315,10 +317,11 @@ function openSheet(html){$('sheet').innerHTML=html;$('sheetBg').classList.add('o
 function closeSheet(){$('sheetBg').classList.remove('open')}
 $('sheetBg').onclick=e=>{if(e.target===$('sheetBg'))closeSheet()};
 
-function guestSheet(id){
+function guestSheet(id,lid){
   const g=id?ev().guests.find(x=>x.id===id):{name:'',plus:0,cat:'Gast',table:'',note:''};
   if(!g)return;let plus=+g.plus||0;
-  openSheet(`<h2>${id?'Gast bearbeiten':'Neuer Gast'}</h2>
+  const L=(ev().lists||[]).find(x=>x.id===(id?g.list:lid));
+  openSheet(`<h2>${id?'Gast bearbeiten':'Neuer Gast'}</h2>${L?`<div class="hint">Liste: <b>${esc(L.name)}</b></div>`:''}
     <label>Vor- und Nachname</label><input id="fN" value="${esc(g.name)}" autocomplete="off">
     <label>Begleitpersonen</label><div class="stepper"><button id="mi">−</button><span id="pl">${plus}</span><button id="pi">+</button></div>
     <div class="row"><div><label>Kategorie</label><select id="fC">${CATS.map(c=>`<option ${c===(g.cat||'Gast')?'selected':''}>${c}</option>`).join('')}</select></div>
@@ -332,7 +335,9 @@ function guestSheet(id){
   $('fX').onclick=closeSheet;
   $('fS').onclick=()=>{
     const name=$('fN').value.trim();if(!hasFullName(name)){alert('Bitte Vor- und Nachname eingeben.');$('fN').focus();return}
-    send([{t:'upsert',eid:cur,g:{id:id||uid(),name,plus,cat:$('fC').value,table:$('fT').value.trim(),note:$('fNo').value.trim()}}]);
+    if(L&&!id){const used=ev().guests.filter(x=>x.list===L.id).reduce((a,x)=>a+people(x),0);
+      if(used+1+plus>L.quota&&!confirm('Die Liste «'+L.name+'» hat nur '+L.quota+' Plätze ('+used+' belegt). Trotzdem eintragen?'))return}
+    send([{t:'upsert',eid:cur,g:{id:id||uid(),name,plus,cat:$('fC').value,table:$('fT').value.trim(),note:$('fNo').value.trim(),...(L&&!id?{list:L.id}:{})}}]);
     closeSheet();
   };
   if(id&&role==='admin')$('fD').onclick=()=>{if(confirm('Gast löschen?')){send([{t:'delete',eid:cur,gid:id}]);closeSheet()}};
@@ -442,8 +447,11 @@ function renderLists(){
       return `<div class="lc"><div class="top"><span class="nm">${esc(l.name)}</span><span class="st ${cl?'cl':''}">${cl?'Geschlossen':'Offen'}</span></div>
       <div class="bar"><i style="width:${Math.min(100,used/l.quota*100)}%;background:var(--acc)"></i></div>
       <div class="cnt"><span>${used} von ${l.quota} Personen eingetragen</span><span>${l.until?'bis '+fmtD(l.until):'ohne Frist'}</span></div>
+      ${e.guests.filter(g=>g.list===l.id).map(g=>`<div class="le" data-edit="${esc(g.id)}"><span>${esc(g.name)}</span><span>${g.plus?'+'+g.plus:''}${g.in?' ✓':''}</span></div>`).join('')}
+      <button class="btn sec ladd" data-ladd="${esc(l.id)}">+ Person eintragen</button>
       <div class="acts"><button class="btn" data-share="${esc(l.id)}">Link teilen</button><button class="btn sec" data-ledit="${esc(l.id)}">Bearbeiten</button></div></div>`}).join('')||'<div class="empty">Noch keine Listen.<br>Erstelle eine für DJs, Sponsoren oder Partner.</div>'}`;
   $('lNew').onclick=()=>listForm(null);
+  $('main').querySelectorAll('[data-ladd]').forEach(b=>b.onclick=()=>guestSheet(null,b.dataset.ladd));
   $('main').querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>shareSheet(b.dataset.share));
   $('main').querySelectorAll('[data-ledit]').forEach(b=>b.onclick=()=>listForm(b.dataset.ledit));
 }
